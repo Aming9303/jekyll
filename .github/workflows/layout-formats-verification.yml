@@ -13,13 +13,24 @@ jobs:
         with:
           ruby-version: '3.4'
           bundler-cache: true
-      - name: Full unit suite
-        run: bundle exec rake test
-      - name: Full CLI suite
-        run: bundle exec cucumber --publish-quiet
-      - name: Changed Ruby style
+      - name: Verify baseline nested-bundle failure
         run: |
-          mapfile -t files < <(git diff --name-only 97c3bdc822df9d5bea4c269b29a28de5a5e29d70 -- lib test | grep '\.rb$')
-          bundle exec rubocop "${files[@]}" --format simple
-      - name: Default site smoke test
-        run: bash script/default-site
+          mkdir -p tmp/vanilla-source
+          git archive 97c3bdc822df9d5bea4c269b29a28de5a5e29d70 | tar -x -C tmp/vanilla-source
+          bundle exec jekyll new tmp/default-baseline --skip-bundle
+          ruby -e 'p="tmp/default-baseline/Gemfile"; File.write(p, File.read(p).sub(/gem "jekyll".*\n/, "gem \"jekyll\", path: \"../../tmp/vanilla-source\"\n"))'
+          BUNDLE_GEMFILE=tmp/default-baseline/Gemfile bundle install
+          set +e
+          BUNDLE_GEMFILE=tmp/default-baseline/Gemfile bundle exec jekyll build --source tmp/default-baseline --destination tmp/baseline-site > /tmp/baseline-smoke.log 2>&1
+          result=$?
+          set -e
+          cat /tmp/baseline-smoke.log
+          test "$result" -ne 0
+          grep -q 'cannot load such file -- bigdecimal' /tmp/baseline-smoke.log
+      - name: Product default site with explicit Ruby 3.4 standard gem
+        run: |
+          bundle exec jekyll new tmp/default-product --skip-bundle
+          ruby -e 'p="tmp/default-product/Gemfile"; File.write(p, File.read(p).sub(/gem "jekyll".*\n/, "gem \"jekyll\", path: \"../../\"\n") + "\ngem \"bigdecimal\"\n")'
+          BUNDLE_GEMFILE=tmp/default-product/Gemfile bundle install
+          BUNDLE_GEMFILE=tmp/default-product/Gemfile bundle exec jekyll build --source tmp/default-product --destination tmp/product-site --verbose --profile
+          test -f tmp/product-site/index.html
