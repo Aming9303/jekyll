@@ -21,7 +21,7 @@ jobs:
           ruby -e 'p="tmp/default-baseline/Gemfile"; File.write(p, File.read(p).sub(/gem "jekyll".*\n/, "gem \"jekyll\", path: \"../../tmp/vanilla-source\"\n"))'
           BUNDLE_GEMFILE=tmp/default-baseline/Gemfile bundle install
           set +e
-          BUNDLE_GEMFILE=tmp/default-baseline/Gemfile bundle exec jekyll build --source tmp/default-baseline --destination tmp/baseline-site > /tmp/baseline-smoke.log 2>&1
+          BUNDLE_GEMFILE=tmp/default-baseline/Gemfile bundle exec ruby tmp/vanilla-source/exe/jekyll build --source tmp/default-baseline --destination tmp/baseline-site > /tmp/baseline-smoke.log 2>&1
           result=$?
           set -e
           cat /tmp/baseline-smoke.log
@@ -32,5 +32,5 @@ jobs:
           bundle exec jekyll new tmp/default-product --skip-bundle
           ruby -e 'p="tmp/default-product/Gemfile"; File.write(p, File.read(p).sub(/gem "jekyll".*\n/, "gem \"jekyll\", path: \"../../\"\n") + "\ngem \"bigdecimal\"\n")'
           BUNDLE_GEMFILE=tmp/default-product/Gemfile bundle install
-          BUNDLE_GEMFILE=tmp/default-product/Gemfile bundle exec jekyll build --source tmp/default-product --destination tmp/product-site --verbose --profile
+          BUNDLE_GEMFILE=tmp/default-product/Gemfile bundle exec ruby exe/jekyll build --source tmp/default-product --destination tmp/product-site --verbose --profile
           test -f tmp/product-site/index.html
