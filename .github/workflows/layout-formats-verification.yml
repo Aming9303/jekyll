@@ -1,0 +1,25 @@
+name: Layout formats clean verification
+on:
+  push:
+    branches: [ci/layout-formats-3041]
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - name: Full unit suite
+        run: bundle exec rake test
+      - name: Full CLI suite
+        run: bundle exec cucumber --publish-quiet
+      - name: Changed Ruby style
+        run: |
+          mapfile -t files < <(git diff --name-only 97c3bdc822df9d5bea4c269b29a28de5a5e29d70 -- lib test | grep '\.rb$')
+          bundle exec rubocop "${files[@]}" --format simple
+      - name: Default site smoke test
+        run: bash script/default-site
